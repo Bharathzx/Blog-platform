@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inkwell — Modern Blogging Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #0F0F0E;
+  --paper: #FAFAF7;
+  --cream: #F3F1EB;
+  --warm: #E8E2D5;
+  --muted: #8A8880;
+  --border: rgba(15,15,14,0.1);
+  --accent: #C0392B;
+  --accent-light: #FDECEA;
+  --accent-dark: #962D23;
+  --gold: #B8860B;
+  --gold-light: #FFF8E1;
+  --green: #2D6A4F;
+  --green-light: #D8F3DC;
+  --blue: #1A4A7A;
+  --blue-light: #E8F0FB;
+  --white: #FFFFFF;
+  --shadow-sm: 0 1px 6px rgba(15,15,14,0.07);
+  --shadow: 0 4px 20px rgba(15,15,14,0.1);
+  --shadow-lg: 0 12px 48px rgba(15,15,14,0.15);
+  --font-serif: 'Lora', Georgia, serif;
+  --font-sans: 'Outfit', system-ui, sans-serif;
+  --radius: 10px;
+  --radius-lg: 16px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-sans);
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 100vh;
+  font-size: 15px;
+  line-height: 1.6;
+}
+a { color: inherit; text-decoration: none; }
+button { cursor: pointer; font-family: var(--font-sans); border: none; background: none; }
+input, select, textarea { font-family: var(--font-sans); }
+
+/* TOAST */
+#toasts { position: fixed; top: 72px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+.toast { background: var(--ink); color: #fff; padding: 12px 18px; border-radius: var(--radius); font-size: 14px; font-weight: 500; box-shadow: var(--shadow-lg); animation: tIn 0.3s ease; max-width: 280px; }
+.toast.ok { background: var(--green); }
+.toast.err { background: var(--accent); }
+@keyframes tIn { from { opacity:0; transform: translateX(16px); } to { opacity:1; transform: translateX(0); } }
+@keyframes tOut { to { opacity:0; transform: translateX(16px); } }
+
+/* NAV */
+nav {
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 100;
+  height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 2rem;
+  box-shadow: var(--shadow-sm);
+}
+.brand { font-family: var(--font-serif); font-size: 22px; font-weight: 600; letter-spacing: -0.5px; cursor: pointer; }
+.brand em { color: var(--accent); font-style: italic; }
+.nav-right { display: flex; align-items: center; gap: 8px; }
+.nav-btn { padding: 7px 15px; border-radius: var(--radius); font-size: 14px; font-weight: 500; color: var(--muted); transition: all 0.2s; }
+.nav-btn:hover { background: var(--cream); color: var(--ink); }
+.nav-btn.active { color: var(--ink); background: var(--cream); }
+.btn-write { background: var(--accent); color: #fff; padding: 7px 16px; border-radius: var(--radius); font-size: 14px; font-weight: 600; transition: all 0.2s; display: flex; align-items: center; gap: 6px; }
+.btn-write:hover { background: var(--accent-dark); }
+.user-chip { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; background: var(--cream); border-radius: 50px; font-size: 13px; font-weight: 500; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; flex-shrink: 0; }
+.logout-x { font-size: 12px; color: var(--muted); margin-left: 4px; }
+.logout-x:hover { color: var(--accent); }
+
+/* PAGES */
+.page { display: none; min-height: calc(100vh - 60px); }
+.page.active { display: block; animation: pgIn 0.3s ease; }
+@keyframes pgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* AUTH */
+.auth-wrap { min-height: calc(100vh - 60px); display: flex; align-items: center; justify-content: center; padding: 2rem; background: var(--cream); }
+.auth-card { background: var(--white); border-radius: var(--radius-lg); padding: 2.5rem; width: 100%; max-width: 420px; box-shadow: var(--shadow-lg); }
+.auth-head { text-align: center; margin-bottom: 1.75rem; }
+.auth-head h1 { font-family: var(--font-serif); font-size: 28px; font-weight: 600; margin-bottom: 6px; }
+.auth-head h1 em { color: var(--accent); font-style: italic; }
+.auth-head p { color: var(--muted); font-size: 14px; }
+.auth-tabs { display: flex; background: var(--cream); border-radius: var(--radius); padding: 4px; margin-bottom: 1.5rem; gap: 4px; }
+.atab { flex: 1; padding: 8px; border-radius: 8px; font-size: 14px; font-weight: 500; text-align: center; color: var(--muted); transition: all 0.2s; }
+.atab.active { background: var(--white); color: var(--ink); box-shadow: var(--shadow-sm); }
+.fg { margin-bottom: 1rem; }
+.fl { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--ink); }
+.fi { width: 100%; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 14px; color: var(--ink); background: var(--white); transition: border-color 0.2s; outline: none; }
+.fi:focus { border-color: var(--accent); }
+.fs { width: 100%; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 14px; color: var(--ink); background: var(--white); outline: none; }
+.btn-full { width: 100%; padding: 11px; border-radius: var(--radius); font-size: 15px; font-weight: 600; background: var(--ink); color: #fff; transition: all 0.2s; margin-top: 4px; }
+.btn-full:hover { background: #2a2a28; transform: translateY(-1px); }
+.demo-box { margin-top: 1.5rem; padding: 12px 16px; background: var(--blue-light); border-radius: var(--radius); font-size: 13px; color: var(--blue); line-height: 2; }
+.demo-box strong { display: block; margin-bottom: 2px; font-weight: 600; }
+
+/* HOME FEED */
+.feed-hero { background: var(--ink); color: #fff; padding: 4rem 2rem 3rem; }
+.feed-hero-inner { max-width: 800px; margin: 0 auto; }
+.feed-hero h1 { font-family: var(--font-serif); font-size: 48px; font-weight: 600; line-height: 1.15; margin-bottom: 1rem; }
+.feed-hero h1 em { color: var(--accent); }
+.feed-hero p { font-size: 17px; opacity: 0.65; max-width: 480px; }
+.feed-controls { max-width: 1100px; margin: 0 auto; padding: 1.25rem 2rem; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--border); background: var(--white); }
+.search-wrap { flex: 1; min-width: 200px; position: relative; }
+.search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.search-fi { width: 100%; padding: 9px 14px 9px 38px; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 14px; outline: none; background: var(--white); }
+.search-fi:focus { border-color: var(--accent); }
+.tag-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.tag-pill { padding: 6px 14px; border-radius: 50px; font-size: 13px; font-weight: 500; border: 1.5px solid var(--border); color: var(--muted); transition: all 0.2s; }
+.tag-pill:hover { border-color: var(--ink); color: var(--ink); }
+.tag-pill.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+.feed-grid { max-width: 1100px; margin: 0 auto; padding: 2rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem; }
+
+/* BLOG CARD */
+.blog-card { background: var(--white); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm); border: 1px solid var(--border); transition: all 0.25s; cursor: pointer; }
+.blog-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+.card-cover { height: 180px; display: flex; align-items: center; justify-content: center; font-size: 56px; position: relative; }
+.card-body { padding: 1.25rem; }
+.card-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.ctag { padding: 3px 10px; border-radius: 50px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.card-title { font-family: var(--font-serif); font-size: 18px; font-weight: 600; line-height: 1.3; margin-bottom: 8px; color: var(--ink); }
+.card-excerpt { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 1rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-meta { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 12px; }
+.card-author { display: flex; align-items: center; gap: 6px; flex: 1; }
+.card-actions { display: flex; gap: 8px; }
+.card-like { font-size: 13px; font-weight: 500; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+.card-like.liked { color: var(--accent); }
+
+.empty-state { text-align: center; padding: 4rem 2rem; color: var(--muted); grid-column: 1/-1; }
+.empty-state .emo { font-size: 48px; margin-bottom: 1rem; }
+.empty-state h3 { font-size: 20px; font-weight: 600; color: var(--ink); margin-bottom: 8px; }
+
+/* POST DETAIL */
+.post-detail { max-width: 780px; margin: 0 auto; padding: 2rem; }
+.post-back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: var(--muted); margin-bottom: 1.5rem; padding: 8px 14px; border-radius: var(--radius); border: 1px solid var(--border); transition: all 0.2s; }
+.post-back:hover { background: var(--cream); color: var(--ink); }
+.post-header { margin-bottom: 2rem; }
+.post-tags { display: flex; gap: 6px; margin-bottom: 1rem; flex-wrap: wrap; }
+.post-title { font-family: var(--font-serif); font-size: 38px; font-weight: 600; line-height: 1.2; margin-bottom: 1rem; }
+.post-byline { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
+.post-byline-author { display: flex; align-items: center; gap: 8px; font-weight: 500; color: var(--ink); }
+.post-cover { width: 100%; border-radius: var(--radius-lg); background: var(--cream); height: 280px; display: flex; align-items: center; justify-content: center; font-size: 96px; margin-bottom: 2rem; border: 1px solid var(--border); }
+.post-body { font-family: var(--font-serif); font-size: 17px; line-height: 1.85; color: var(--ink); white-space: pre-wrap; word-break: break-word; }
+.post-actions-bar { display: flex; gap: 10px; align-items: center; margin-top: 2rem; padding: 1.25rem; background: var(--cream); border-radius: var(--radius-lg); flex-wrap: wrap; }
+.pab-like { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 15px; padding: 8px 16px; border-radius: var(--radius); border: 1.5px solid var(--border); transition: all 0.2s; }
+.pab-like:hover { border-color: var(--accent); color: var(--accent); }
+.pab-like.liked { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
+.pab-share { padding: 8px 14px; border-radius: var(--radius); border: 1.5px solid var(--border); font-size: 14px; font-weight: 500; color: var(--muted); transition: all 0.2s; }
+.pab-share:hover { background: var(--cream); color: var(--ink); }
+.pab-spacer { flex: 1; }
+.pab-edit { padding: 8px 14px; border-radius: var(--radius); background: var(--blue-light); color: var(--blue); font-size: 14px; font-weight: 600; transition: all 0.2s; }
+.pab-edit:hover { background: #cad9f0; }
+.pab-del { padding: 8px 14px; border-radius: var(--radius); background: var(--accent-light); color: var(--accent); font-size: 14px; font-weight: 600; transition: all 0.2s; }
+.pab-del:hover { background: #f9c6c3; }
+
+/* COMMENTS */
+.comments-section { margin-top: 2.5rem; border-top: 2px solid var(--border); padding-top: 2rem; }
+.comments-title { font-family: var(--font-serif); font-size: 24px; font-weight: 600; margin-bottom: 1.5rem; }
+.comment-form { background: var(--white); border-radius: var(--radius-lg); padding: 1.25rem; box-shadow: var(--shadow-sm); border: 1px solid var(--border); margin-bottom: 1.5rem; }
+.comment-form h4 { font-size: 15px; font-weight: 600; margin-bottom: 0.75rem; }
+.comment-ta { width: 100%; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 14px; min-height: 80px; resize: vertical; outline: none; line-height: 1.5; }
+.comment-ta:focus { border-color: var(--accent); }
+.comment-submit { margin-top: 10px; padding: 9px 18px; background: var(--ink); color: #fff; border-radius: var(--radius); font-size: 14px; font-weight: 600; transition: all 0.2s; }
+.comment-submit:hover { background: #2a2a28; }
+.comment-item { background: var(--white); border-radius: var(--radius-lg); padding: 1.25rem; box-shadow: var(--shadow-sm); border: 1px solid var(--border); margin-bottom: 1rem; }
+.comment-header { display: flex; align-items: center; gap: 10px; margin-bottom: 0.75rem; }
+.comment-author { font-weight: 600; font-size: 14px; }
+.comment-date { font-size: 12px; color: var(--muted); }
+.comment-text { font-size: 15px; line-height: 1.65; color: var(--ink); white-space: pre-wrap; }
+.comment-del { margin-left: auto; font-size: 12px; color: var(--muted); padding: 4px 8px; border-radius: 6px; }
+.comment-del:hover { background: var(--accent-light); color: var(--accent); }
+.comment-like-btn { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 4px; margin-top: 8px; }
+.comment-like-btn.liked { color: var(--accent); }
+.no-comments { text-align: center; padding: 2rem; color: var(--muted); font-size: 15px; }
+
+/* WRITE / EDIT */
+.write-page { max-width: 860px; margin: 0 auto; padding: 2rem; }
+.write-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 10px; }
+.write-head h2 { font-family: var(--font-serif); font-size: 28px; font-weight: 600; }
+.write-form { background: var(--white); border-radius: var(--radius-lg); padding: 2rem; box-shadow: var(--shadow); border: 1px solid var(--border); }
+.fi-title { width: 100%; padding: 12px 16px; border: 1.5px solid var(--border); border-radius: var(--radius); font-family: var(--font-serif); font-size: 22px; font-weight: 600; outline: none; margin-bottom: 1rem; }
+.fi-title:focus { border-color: var(--accent); }
+.fi-title::placeholder { color: var(--warm); }
+.write-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 1rem; }
+@media(max-width:600px) { .write-row { grid-template-columns: 1fr; } }
+.emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 8px; max-height: 160px; overflow-y: auto; }
+.eo { font-size: 22px; padding: 6px; border-radius: 6px; border: 2px solid transparent; text-align: center; cursor: pointer; transition: all 0.15s; }
+.eo:hover, .eo.sel { border-color: var(--accent); background: var(--accent-light); }
+.fi-body { width: 100%; padding: 14px 16px; border: 1.5px solid var(--border); border-radius: var(--radius); font-family: var(--font-serif); font-size: 16px; min-height: 280px; resize: vertical; outline: none; line-height: 1.8; }
+.fi-body:focus { border-color: var(--accent); }
+.write-actions { display: flex; gap: 10px; margin-top: 1.5rem; flex-wrap: wrap; }
+.btn-pub { padding: 11px 24px; background: var(--accent); color: #fff; border-radius: var(--radius); font-size: 15px; font-weight: 700; transition: all 0.2s; }
+.btn-pub:hover { background: var(--accent-dark); transform: translateY(-1px); }
+.btn-cancel { padding: 11px 18px; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 15px; font-weight: 500; color: var(--muted); transition: all 0.2s; }
+.btn-cancel:hover { background: var(--cream); color: var(--ink); }
+.char-count { margin-top: 6px; font-size: 12px; color: var(--muted); text-align: right; }
+
+/* PROFILE */
+.profile-page { max-width: 900px; margin: 0 auto; padding: 2rem; }
+.profile-banner { background: var(--ink); border-radius: var(--radius-lg); padding: 2.5rem; color: #fff; display: flex; align-items: center; gap: 2rem; margin-bottom: 2rem; flex-wrap: wrap; }
+.profile-av { width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 700; color: #fff; border: 3px solid rgba(255,255,255,0.3); }
+.profile-info h2 { font-family: var(--font-serif); font-size: 26px; font-weight: 600; margin-bottom: 4px; }
+.profile-info p { opacity: 0.6; font-size: 14px; }
+.profile-stats { display: flex; gap: 2rem; margin-top: 1rem; flex-wrap: wrap; }
+.pstat { text-align: center; }
+.pstat-num { font-size: 24px; font-weight: 700; }
+.pstat-lbl { font-size: 12px; opacity: 0.6; }
+.profile-posts-title { font-family: var(--font-serif); font-size: 22px; font-weight: 600; margin-bottom: 1rem; }
+.profile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; }
+
+/* ADMIN PANEL */
+.admin-page { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+.admin-title { font-family: var(--font-serif); font-size: 32px; font-weight: 600; margin-bottom: 1.5rem; }
+.admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.astat { background: var(--white); border-radius: var(--radius-lg); padding: 1.25rem; border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+.astat-lbl { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.astat-val { font-size: 28px; font-weight: 700; }
+.admin-table { background: var(--white); border-radius: var(--radius-lg); border: 1px solid var(--border); overflow: hidden; box-shadow: var(--shadow-sm); margin-bottom: 2rem; }
+.admin-table-head { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.admin-table-head h3 { font-size: 16px; font-weight: 700; }
+table { width: 100%; border-collapse: collapse; }
+th { padding: 11px 14px; text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; background: var(--cream); border-bottom: 1px solid var(--border); }
+td { padding: 11px 14px; font-size: 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--cream); }
+.td-bold { font-weight: 600; }
+.td-muted { color: var(--muted); font-size: 13px; }
+.tbl-del { padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; background: var(--accent-light); color: var(--accent); }
+.tbl-del:hover { background: #f9c6c3; }
+.tbl-view { padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; background: var(--blue-light); color: var(--blue); margin-right: 4px; }
+.tbl-view:hover { background: #cad9f0; }
+
+/* ROLE BADGE */
+.rbadge { padding: 3px 10px; border-radius: 50px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.rbadge-admin { background: var(--gold-light); color: var(--gold); }
+.rbadge-user { background: var(--cream); color: var(--muted); }
+
+/* MODAL */
+.modal-bg { position: fixed; inset: 0; background: rgba(15,15,14,0.5); z-index: 500; display: flex; align-items: center; justify-content: center; padding: 1rem; animation: tIn 0.2s ease; }
+.modal-bg.hidden { display: none; }
+.modal { background: var(--white); border-radius: var(--radius-lg); padding: 2rem; width: 100%; max-width: 480px; box-shadow: var(--shadow-lg); animation: mUp 0.2s ease; max-height: 90vh; overflow-y: auto; }
+@keyframes mUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+.modal-head h3 { font-size: 20px; font-weight: 700; }
+.modal-x { width: 30px; height: 30px; border-radius: 6px; background: var(--cream); font-size: 18px; color: var(--muted); display: flex; align-items: center; justify-content: center; }
+.modal-x:hover { background: var(--accent-light); color: var(--accent); }
+
+/* TAG COLORS */
+.tag-tech { background: #E8F0FB; color: #1A4A7A; }
+.tag-life { background: #D8F3DC; color: #2D6A4F; }
+.tag-design { background: #FDECEA; color: #C0392B; }
+.tag-science { background: #FFF8E1; color: #B8860B; }
+.tag-culture { background: #EDE9FE; color: #5B21B6; }
+.tag-travel { background: #FEF3C7; color: #92400E; }
+.tag-food { background: #FCE7F3; color: #9D174D; }
+.tag-health { background: #ECFDF5; color: #065F46; }
+.tag-default { background: var(--cream); color: var(--muted); }
+
+/* READING TIME */
+.read-time { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div id="toasts"></div>
+
+<!-- NAVBAR -->
+<nav>
+  <div class="brand" onclick="goHome()"><em>Ink</em>well</div>
+  <div class="nav-right" id="nav-right">
+    <button class="nav-btn active" onclick="goHome()" id="nb-home">Stories</button>
+    <button class="nav-btn" onclick="showPage('profile')" id="nb-profile" style="display:none">My Profile</button>
+    <button class="nav-btn" onclick="showPage('admin')" id="nb-admin" style="display:none">Admin</button>
+    <button class="btn-write" onclick="startWrite()" id="nb-write" style="display:none">✍ Write</button>
+    <div id="user-chip-wrap"></div>
+  </div>
+</nav>
+
+<!-- AUTH PAGE -->
+<div class="page active" id="page-auth">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-head">
+        <h1><em>Ink</em>well</h1>
+        <p>Where stories come alive</p>
+      </div>
+      <div class="auth-tabs">
+        <button class="atab active" onclick="authTab('login')" id="atab-login">Sign in</button>
+        <button class="atab" onclick="authTab('register')" id="atab-reg">Create account</button>
+      </div>
+      <div id="aform-login">
+        <div class="fg"><label class="fl">Email</label><input class="fi" id="l-email" type="email" placeholder="you@example.com" value="admin@inkwell.com"></div>
+        <div class="fg"><label class="fl">Password</label><input class="fi" id="l-pass" type="password" placeholder="••••••••" value="admin123"></div>
+        <button class="btn-full" onclick="doLogin()">Sign in →</button>
+        <div class="demo-box">
+          <strong>🔑 Demo accounts</strong>
+          Admin: admin@inkwell.com / admin123<br>
+          User: reader@inkwell.com / reader123
+        </div>
+      </div>
+      <div id="aform-reg" style="display:none">
+        <div class="fg"><label class="fl">Full name</label><input class="fi" id="r-name" type="text" placeholder="Jane Doe"></div>
+        <div class="fg"><label class="fl">Email</label><input class="fi" id="r-email" type="email" placeholder="you@example.com"></div>
+        <div class="fg"><label class="fl">Password</label><input class="fi" id="r-pass" type="password" placeholder="Min 6 characters"></div>
+        <div class="fg"><label class="fl">Role</label>
+          <select class="fs" id="r-role"><option value="user">Reader / Writer</option><option value="admin">Admin (demo)</option></select>
+        </div>
+        <button class="btn-full" onclick="doRegister()">Create account →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HOME FEED -->
+<div class="page" id="page-home">
+  <div class="feed-hero">
+    <div class="feed-hero-inner">
+      <h1>Ideas worth<br><em>reading</em></h1>
+      <p>Discover stories, perspectives and expertise from writers on any topic.</p>
+    </div>
+  </div>
+  <div class="feed-controls">
+    <div class="search-wrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input class="search-fi" id="search-q" placeholder="Search stories…" oninput="renderFeed()">
+    </div>
+    <div class="tag-filters" id="tag-filters"></div>
+  </div>
+  <div class="feed-grid" id="feed-grid"></div>
+</div>
+
+<!-- POST DETAIL -->
+<div class="page" id="page-post">
+  <div class="post-detail" id="post-detail-content"></div>
+</div>
+
+<!-- WRITE / EDIT -->
+<div class="page" id="page-write">
+  <div class="write-page">
+    <div class="write-head">
+      <h2 id="write-title">New story</h2>
+    </div>
+    <div class="write-form">
+      <div class="fg"><input class="fi-title" id="w-title" placeholder="Give your story a compelling title…" maxlength="120"></div>
+      <div class="write-row">
+        <div class="fg">
+          <label class="fl">Category</label>
+          <select class="fs" id="w-tag">
+            <option value="tech">Technology</option>
+            <option value="life">Lifestyle</option>
+            <option value="design">Design</option>
+            <option value="science">Science</option>
+            <option value="culture">Culture</option>
+            <option value="travel">Travel</option>
+            <option value="food">Food</option>
+            <option value="health">Health</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label class="fl">Cover emoji</label>
+          <div class="emoji-grid" id="w-emojis"></div>
+        </div>
+      </div>
+      <div class="fg">
+        <label class="fl">Your story</label>
+        <textarea class="fi-body" id="w-body" placeholder="Start writing… tell your story, share your knowledge, express your ideas." oninput="updateCharCount()"></textarea>
+        <div class="char-count" id="char-count">0 characters · ~0 min read</div>
+      </div>
+      <div class="write-actions">
+        <button class="btn-pub" onclick="publishPost()">Publish story</button>
+        <button class="btn-cancel" onclick="goHome()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE PAGE -->
+<div class="page" id="page-profile">
+  <div class="profile-page" id="profile-content"></div>
+</div>
+
+<!-- ADMIN PAGE -->
+<div class="page" id="page-admin">
+  <div class="admin-page">
+    <div class="admin-title">⚙️ Admin Panel</div>
+    <div class="admin-stats" id="admin-stats"></div>
+    <div class="admin-table" id="admin-posts-table"></div>
+    <div class="admin-table" id="admin-users-table"></div>
+    <div class="admin-table" id="admin-comments-table"></div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-bg hidden" id="confirm-modal">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-head"><h3 id="cm-title">Confirm</h3><button class="modal-x" onclick="closeModal()">✕</button></div>
+    <p id="cm-body" style="color:var(--muted);margin-bottom:1.5rem;font-size:15px;"></p>
+    <div style="display:flex;gap:8px">
+      <button class="btn-pub" id="cm-ok">Confirm</button>
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== DATA =====================
+let me = null;
+let activeTag = '';
+let editingPostId = null;
+let selectedEmoji = '📝';
+
+const COVER_COLORS = {
+  tech:'#E8F0FB', life:'#D8F3DC', design:'#FDECEA', science:'#FFF8E1',
+  culture:'#EDE9FE', travel:'#FEF3C7', food:'#FCE7F3', health:'#ECFDF5', default:'#F3F1EB'
+};
+const TAG_LABELS = { tech:'Technology', life:'Lifestyle', design:'Design', science:'Science', culture:'Culture', travel:'Travel', food:'Food', health:'Health' };
+const EMOJIS_LIST = ['📝','✍️','📖','🌍','💡','🎨','🍕','🏋','✈️','🔬','🎵','🌱','🏔','🌊','🎭','🧠','🚀','🌸','🦋','🎯','🔥','💫','🌙','☀️','🎪','🧩','🎲','🌺','🍜','🏛'];
+
+const AVATAR_COLORS = ['#C0392B','#2D6A4F','#1A4A7A','#B8860B','#5B21B6','#92400E','#9D174D','#065F46'];
+function avatarColor(name) { let h=0; for(let c of name) h=(h+c.charCodeAt(0))%AVATAR_COLORS.length; return AVATAR_COLORS[h]; }
+
+let users = [
+  { id:1, name:'Admin User', email:'admin@inkwell.com', password:'admin123', role:'admin', joined:'2024-01-01' },
+  { id:2, name:'Alex Reader', email:'reader@inkwell.com', password:'reader123', role:'user', joined:'2024-03-10' },
+  { id:3, name:'Priya Sharma', email:'priya@example.com', password:'priya123', role:'user', joined:'2024-04-15' },
+];
+let nextUserId = 4;
+
+let posts = [
+  { id:1, authorId:1, title:'The Future of Artificial Intelligence', excerpt:'Exploring how AI is reshaping industries, creativity, and the very fabric of human existence.', body:`Artificial intelligence is no longer a distant dream—it is woven into the fabric of our daily lives. From the recommendations we receive on streaming platforms to the voice assistants in our homes, AI quietly orchestrates a growing share of our decisions.\n\nBut what does the future hold? As large language models grow more capable and autonomous systems begin operating in high-stakes domains like healthcare and finance, we must grapple with profound questions about agency, accountability, and what it means to be human in an age of intelligent machines.\n\nThe next decade will likely see AI systems that can reason across multiple domains simultaneously, collaborate with humans as creative partners, and perhaps begin to exhibit rudimentary forms of common sense. This is not science fiction—it is the trajectory we are already on.\n\nThe challenge for society is not merely technical. We must build governance structures, ethical frameworks, and educational systems that prepare people to thrive alongside AI—not despite it.`, tag:'tech', emoji:'🤖', date:'2025-04-01', likes:[], views:124 },
+  { id:2, authorId:3, title:'Morning Rituals That Changed My Life', excerpt:'Simple habits practiced at dawn can set the tone for extraordinary days and a fulfilling life.', body:`I used to wake up to the sound of notifications. The first thing my eyes would see was a screen full of demands — emails, messages, news. Within minutes of consciousness, I was already anxious.\n\nThat changed when I discovered the power of intentional mornings. Not the elaborate five-hour routines you read about online, but simple, grounded practices that take twenty minutes and cost nothing.\n\nFirst: silence. Before picking up my phone, I sit with a cup of tea and simply breathe. This sounds almost embarrassingly simple. But that ten-minute window of unmediated thought has become the most productive thinking time of my day.\n\nSecond: movement. A short walk outside — even in the rain — activates something fundamental. The body wakes up, and the mind follows.\n\nThird: intention. I write one sentence about what I want to feel by the end of the day. Not what I want to accomplish, but how I want to feel. This small shift has transformed how I prioritize.\n\nThese aren't revolutionary ideas. But consistency in small things is itself a kind of revolution.`, tag:'life', emoji:'🌅', date:'2025-04-10', likes:[], views:89 },
+  { id:3, authorId:1, title:'Design Principles Every Developer Should Know', excerpt:'Good design is not decoration. It is a fundamental force that shapes user experience and product success.', body:`There is a common misconception in engineering circles: design is what you add at the end, like paint on a wall. This misunderstanding costs products dearly.\n\nDesign is problem-solving. It is the discipline of making complex systems comprehensible, making difficult tasks achievable, and making bland interactions memorable. Every decision a developer makes — from variable naming to API structure — is a design decision.\n\nHere are the principles I return to constantly:\n\n**Hierarchy**: The eye needs to know where to look first. Every screen should have a clear visual hierarchy that guides attention without demanding it.\n\n**Consistency**: Users build mental models. When your interface behaves consistently, users feel competent. When it surprises them, they feel stupid. Make them feel competent.\n\n**Feedback**: Every action deserves a reaction. Loading states, success messages, error descriptions — these are not nice-to-haves. They are the conversation between your system and your user.\n\n**Affordance**: Objects should look like what they do. A button should look clickable. A text field should look editable.\n\nLearn these, and your code becomes more than functional. It becomes humane.`, tag:'design', emoji:'🎨', date:'2025-04-18', likes:[], views:203 },
+  { id:4, authorId:2, title:'A Week Without Social Media', excerpt:'What happens when you unplug from the infinite scroll? More than you might expect.', body:`I did not plan to do an experiment. I simply forgot my phone at home one Monday morning, and by the time I realized it, I was already at the office.\n\nThat accidental unplugging turned into a deliberate week-long experiment. What I discovered surprised me.\n\nDay one was uncomfortable. I kept reaching for a phone that wasn't there. The phantom limb of digital life. I noticed how often I used scrolling as a filler — in lifts, in queues, in the small gaps between tasks.\n\nBy day three, something shifted. I started noticing things. The way light fell through office windows at 4pm. Conversations that went deeper because I wasn't half-distracted. The strange pleasure of sitting with boredom until it became creativity.\n\nBy day seven, I had written more, slept better, and felt a quiet that I hadn't realized I was missing.\n\nI am not recommending permanent abstinence. Social media has real value. But I now protect my attention with intention — not as a luxury, but as a necessity.`, tag:'life', emoji:'📵', date:'2025-04-25', likes:[], views:156 },
+  { id:5, authorId:3, title:'The Hidden Science of Bread Baking', excerpt:'Why bread is not just food but a living system that teaches patience, chemistry, and care.', body:`Bread is alive before it is baked. This is the first thing I tell anyone who wants to learn to bake. The dough is not a passive medium — it is a fermentation ecosystem, teeming with wild yeasts and bacteria that eat, breathe, and transform their environment.\n\nThe Maillard reaction — that beautiful browning on the crust — is the same chemistry responsible for the flavour of seared steak, roasted coffee, and toasted marshmallows. A temperature above 140°C triggers a cascade of reactions between amino acids and sugars that produces hundreds of distinct flavour compounds.\n\nGluten, often maligned in popular culture, is actually one of nature's most elegant proteins. When flour meets water and mechanical energy (kneading), gluten strands form a stretchy, elastic network that traps carbon dioxide produced by yeast. This network is why bread rises and why it has that characteristic chew.\n\nWhat I love most about bread baking is that it demands presence. You cannot rush fermentation. You cannot negotiate with gluten. You must observe, adjust, and wait. In a world of instant gratification, bread teaches you to trust slow processes.`, tag:'food', emoji:'🍞', date:'2025-05-01', likes:[], views:78 },
+];
+let nextPostId = 6;
+
+let comments = [
+  { id:1, postId:1, authorId:2, text:'Fascinating perspective on AI governance. The point about educational systems is particularly important — we are training students for jobs that may not exist while ignoring the skills they will actually need.', date:'2025-04-02', likes:[] },
+  { id:2, postId:1, authorId:3, text:'I work in healthcare AI and the accountability question keeps me up at night. Who is responsible when an AI system makes a wrong diagnosis? The regulatory frameworks are years behind the technology.', date:'2025-04-03', likes:[] },
+  { id:3, postId:2, authorId:1, text:'The intention practice is something I have tried to adopt. Writing how you want to feel rather than what you want to accomplish genuinely reframes the whole day. Thank you for articulating it so clearly.', date:'2025-04-11', likes:[] },
+  { id:4, postId:3, authorId:2, text:'The section on affordance should be required reading for every junior developer I have ever worked with. So many bugs are really affordance failures in disguise.', date:'2025-04-19', likes:[] },
+  { id:5, postId:5, authorId:1, text:'The Maillard reaction explanation is beautiful. I had always known bread browning was connected to flavour but never understood the chemistry. This inspires me to try sourdough again.', date:'2025-05-02', likes:[] },
+];
+let nextCommentId = 6;
+
+// ===================== UTILS =====================
+function toast(msg, type='') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => { el.style.animation = 'tOut 0.3s ease forwards'; setTimeout(() => el.remove(), 300); }, 2600);
+}
+
+function fmt(d) { return new Date(d).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }); }
+function readTime(text) { return Math.max(1, Math.ceil(text.split(' ').length / 200)); }
+function excerpt(text, max=120) { return text.replace(/\n/g,' ').slice(0,max) + (text.length>max?'…':''); }
+function tagClass(t) { return 'ctag tag-' + (t||'default'); }
+function tagLabel(t) { return TAG_LABELS[t] || t; }
+function authorOf(id) { return users.find(u => u.id === id) || { name:'Unknown', id:0 }; }
+function postOf(id) { return posts.find(p => p.id === id); }
+function myPosts() { return posts.filter(p => p.authorId === me.id).reverse(); }
+
+// ===================== AUTH =====================
+function authTab(t) {
+  document.getElementById('aform-login').style.display = t==='login'?'block':'none';
+  document.getElementById('aform-reg').style.display = t==='register'?'block':'none';
+  document.getElementById('atab-login').classList.toggle('active', t==='login');
+  document.getElementById('atab-reg').classList.toggle('active', t==='register');
+}
+
+function doLogin() {
+  const email = document.getElementById('l-email').value.trim();
+  const pass = document.getElementById('l-pass').value;
+  const u = users.find(u => u.email === email && u.password === pass);
+  if (!u) { toast('Invalid credentials', 'err'); return; }
+  signIn(u);
+}
+
+function doRegister() {
+  const name = document.getElementById('r-name').value.trim();
+  const email = document.getElementById('r-email').value.trim();
+  const pass = document.getElementById('r-pass').value;
+  const role = document.getElementById('r-role').value;
+  if (!name || !email || !pass) { toast('Please fill all fields', 'err'); return; }
+  if (pass.length < 6) { toast('Password must be 6+ characters', 'err'); return; }
+  if (users.find(u => u.email === email)) { toast('Email already registered', 'err'); return; }
+  const u = { id: nextUserId++, name, email, password: pass, role, joined: new Date().toISOString().split('T')[0] };
+  users.push(u);
+  signIn(u);
+}
+
+function signIn(u) {
+  me = u;
+  const col = avatarColor(u.name);
+  document.getElementById('user-chip-wrap').innerHTML = `
+    <div class="user-chip">
+      <div class="avatar" style="background:${col}">${u.name.charAt(0)}</div>
+      <span style="font-weight:500">${u.name.split(' ')[0]}</span>
+      <button class="logout-x" onclick="doLogout()">✕</button>
+    </div>`;
+  document.getElementById('nb-write').style.display = 'flex';
+  document.getElementById('nb-profile').style.display = 'block';
+  document.getElementById('nb-admin').style.display = u.role === 'admin' ? 'block' : 'none';
+  toast(`Welcome back, ${u.name.split(' ')[0]}! 👋`, 'ok');
+  showPage('home');
+  goHome();
+}
+
+function doLogout() {
+  me = null;
+  document.getElementById('user-chip-wrap').innerHTML = '';
+  document.getElementById('nb-write').style.display = 'none';
+  document.getElementById('nb-profile').style.display = 'none';
+  document.getElementById('nb-admin').style.display = 'none';
+  showPage('auth');
+}
+
+// ===================== NAVIGATION =====================
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  ['home','profile'].forEach(n => document.getElementById('nb-'+n)?.classList.toggle('active', n===name));
+  window.scrollTo(0,0);
+}
+
+function goHome() {
+  showPage('home');
+  renderTagFilters();
+  renderFeed();
+}
+
+// ===================== FEED =====================
+function renderTagFilters() {
+  const tags = ['', ...Object.keys(TAG_LABELS)];
+  document.getElementById('tag-filters').innerHTML = tags.map(t =>
+    `<button class="tag-pill ${activeTag===t?'active':''}" onclick="setTag('${t}')">${t?tagLabel(t):'All'}</button>`
+  ).join('');
+}
+
+function setTag(t) { activeTag = t; renderTagFilters(); renderFeed(); }
+
+function renderFeed() {
+  const q = (document.getElementById('search-q')?.value || '').toLowerCase();
+  let visible = posts.filter(p => {
+    const matches = p.title.toLowerCase().includes(q) || p.body.toLowerCase().includes(q) || tagLabel(p.tag).toLowerCase().includes(q);
+    const tagOk = !activeTag || p.tag === activeTag;
+    return matches && tagOk;
+  }).reverse();
+  const el = document.getElementById('feed-grid');
+  if (!visible.length) {
+    el.innerHTML = `<div class="empty-state"><div class="emo">📭</div><h3>No stories found</h3><p>Try a different search or category</p></div>`;
+    return;
+  }
+  el.innerHTML = visible.map(p => {
+    const author = authorOf(p.authorId);
+    const ac = avatarColor(author.name);
+    const liked = p.likes.includes(me?.id);
+    return `<div class="blog-card" onclick="openPost(${p.id})">
+      <div class="card-cover" style="background:${COVER_COLORS[p.tag]||COVER_COLORS.default}">${p.emoji}</div>
+      <div class="card-body">
+        <div class="card-tags"><span class="${tagClass(p.tag)}">${tagLabel(p.tag)}</span></div>
+        <div class="card-title">${p.title}</div>
+        <div class="card-excerpt">${excerpt(p.body)}</div>
+        <div class="card-meta">
+          <div class="card-author">
+            <div class="avatar" style="background:${ac};width:22px;height:22px;font-size:10px">${author.name.charAt(0)}</div>
+            <span>${author.name.split(' ')[0]}</span>
+            <span>·</span>
+            <span>${readTime(p.body)} min read</span>
+          </div>
+          <div class="card-actions">
+            <span class="card-like ${liked?'liked':''}" onclick="event.stopPropagation();toggleLike(${p.id})">♥ ${p.likes.length}</span>
+            <span style="color:var(--muted);font-size:12px">👁 ${p.views}</span>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ===================== POST DETAIL =====================
+function openPost(id) {
+  const p = posts.find(x => x.id === id);
+  if (!p) return;
+  p.views++;
+  renderPost(id);
+  showPage('post');
+}
+
+function renderPost(id) {
+  const p = posts.find(x => x.id === id);
+  if (!p) return;
+  const author = authorOf(p.authorId);
+  const ac = avatarColor(author.name);
+  const liked = p.likes.includes(me?.id);
+  const isOwner = me && (me.id === p.authorId || me.role === 'admin');
+  const postComments = comments.filter(c => c.postId === id);
+
+  const commentsHTML = postComments.length
+    ? postComments.map(c => {
+        const ca = authorOf(c.authorId);
+        const cac = avatarColor(ca.name);
+        const clk = c.likes.includes(me?.id);
+        const cOwner = me && (me.id === c.authorId || me.role === 'admin');
+        return `<div class="comment-item">
+          <div class="comment-header">
+            <div class="avatar" style="background:${cac}">${ca.name.charAt(0)}</div>
+            <div><div class="comment-author">${ca.name}</div><div class="comment-date">${fmt(c.date)}</div></div>
+            ${cOwner ? `<button class="comment-del" onclick="deleteComment(${c.id},${id})">Delete</button>` : ''}
+          </div>
+          <div class="comment-text">${c.text}</div>
+          <button class="comment-like-btn ${clk?'liked':''}" onclick="likeComment(${c.id},${id})">♥ ${c.likes.length} ${clk?'Liked':'Like'}</button>
+        </div>`;
+      }).join('')
+    : `<div class="no-comments">💬 No comments yet. Be the first to share your thoughts!</div>`;
+
+  const commentFormHTML = me ? `
+    <div class="comment-form">
+      <h4>Add your comment</h4>
+      <textarea class="comment-ta" id="ct-${id}" placeholder="Share your thoughts on this story…"></textarea>
+      <button class="comment-submit" onclick="submitComment(${id})">Post comment</button>
+    </div>` : `<div class="no-comments" style="background:var(--cream);border-radius:var(--radius);padding:1rem;"><a onclick="showPage('auth')" style="color:var(--accent);cursor:pointer;font-weight:600">Sign in</a> to join the conversation</div>`;
+
+  document.getElementById('post-detail-content').innerHTML = `
+    <button class="post-back" onclick="goHome()">← Back to stories</button>
+    <div class="post-header">
+      <div class="post-tags"><span class="${tagClass(p.tag)}">${tagLabel(p.tag)}</span></div>
+      <h1 class="post-title">${p.title}</h1>
+      <div class="post-byline">
+        <div class="post-byline-author">
+          <div class="avatar" style="background:${ac}">${author.name.charAt(0)}</div>
+          <span>${author.name}</span>
+        </div>
+        <span>·</span>
+        <span>${fmt(p.date)}</span>
+        <span>·</span>
+        <span class="read-time">📖 ${readTime(p.body)} min read</span>
+        <span>·</span>
+        <span>👁 ${p.views} views</span>
+      </div>
+    </div>
+    <div class="post-cover" style="background:${COVER_COLORS[p.tag]||COVER_COLORS.default}">${p.emoji}</div>
+    <div class="post-body">${p.body}</div>
+    <div class="post-actions-bar">
+      <button class="pab-like ${liked?'liked':''}" onclick="toggleLike(${p.id}); renderPost(${p.id})">♥ ${p.likes.length} ${liked?'Liked':'Like this'}</button>
+      <button class="pab-share" onclick="sharePost(${p.id})">↗ Share</button>
+      <div class="pab-spacer"></div>
+      ${isOwner ? `<button class="pab-edit" onclick="editPost(${p.id})">✏ Edit</button>
+      <button class="pab-del" onclick="confirmDeletePost(${p.id})">🗑 Delete</button>` : ''}
+    </div>
+    <div class="comments-section">
+      <div class="comments-title">💬 ${postComments.length} Comment${postComments.length!==1?'s':''}</div>
+      ${commentFormHTML}
+      ${commentsHTML}
+    </div>`;
+}
+
+function toggleLike(postId) {
+  if (!me) { toast('Sign in to like posts', 'err'); return; }
+  const p = posts.find(x => x.id === postId);
+  if (!p) return;
+  const idx = p.likes.indexOf(me.id);
+  if (idx > -1) p.likes.splice(idx, 1);
+  else p.likes.push(me.id);
+  renderFeed();
+}
+
+function likeComment(cId, postId) {
+  if (!me) { toast('Sign in to like comments', 'err'); return; }
+  const c = comments.find(x => x.id === cId);
+  if (!c) return;
+  const idx = c.likes.indexOf(me.id);
+  if (idx > -1) c.likes.splice(idx, 1);
+  else c.likes.push(me.id);
+  renderPost(postId);
+}
+
+function submitComment(postId) {
+  const ta = document.getElementById('ct-' + postId);
+  const text = ta.value.trim();
+  if (!text) { toast('Please write something first', 'err'); return; }
+  comments.push({
+    id: nextCommentId++, postId, authorId: me.id,
+    text, date: new Date().toISOString().split('T')[0], likes: []
+  });
+  ta.value = '';
+  toast('Comment posted! ✓', 'ok');
+  renderPost(postId);
+}
+
+function deleteComment(cId, postId) {
+  if (!me) return;
+  comments = comments.filter(c => c.id !== cId);
+  toast('Comment deleted');
+  renderPost(postId);
+}
+
+function sharePost(id) {
+  const p = posts.find(x => x.id === id);
+  navigator.clipboard?.writeText(window.location.href + '#post-' + id).then(() => toast('Link copied! ✓', 'ok'));
+  toast(`Share: "${p.title}"`, 'ok');
+}
+
+// ===================== WRITE / EDIT =====================
+function startWrite() {
+  if (!me) { toast('Sign in to write', 'err'); return; }
+  editingPostId = null;
+  selectedEmoji = '📝';
+  document.getElementById('write-title').textContent = 'New story';
+  document.getElementById('w-title').value = '';
+  document.getElementById('w-tag').value = 'tech';
+  document.getElementById('w-body').value = '';
+  document.getElementById('char-count').textContent = '0 characters · ~0 min read';
+  buildEmojiPicker();
+  showPage('write');
+}
+
+function editPost(id) {
+  const p = posts.find(x => x.id === id);
+  if (!p) return;
+  editingPostId = id;
+  selectedEmoji = p.emoji;
+  document.getElementById('write-title').textContent = 'Edit story';
+  document.getElementById('w-title').value = p.title;
+  document.getElementById('w-tag').value = p.tag;
+  document.getElementById('w-body').value = p.body;
+  updateCharCount();
+  buildEmojiPicker();
+  showPage('write');
+}
+
+function buildEmojiPicker() {
+  document.getElementById('w-emojis').innerHTML = EMOJIS_LIST.map(e =>
+    `<div class="eo ${e===selectedEmoji?'sel':''}" onclick="pickEmoji('${e}')">${e}</div>`
+  ).join('');
+}
+
+function pickEmoji(e) {
+  selectedEmoji = e;
+  document.querySelectorAll('.eo').forEach(el => el.classList.toggle('sel', el.textContent === e));
+}
+
+function updateCharCount() {
+  const text = document.getElementById('w-body').value;
+  const mins = Math.max(1, Math.ceil(text.split(' ').length / 200));
+  document.getElementById('char-count').textContent = `${text.length} characters · ~${mins} min read`;
+}
+
+function publishPost() {
+  const title = document.getElementById('w-title').value.trim();
+  const tag = document.getElementById('w-tag').value;
+  const body = document.getElementById('w-body').value.trim();
+  if (!title) { toast('Please add a title', 'err'); return; }
+  if (body.length < 50) { toast('Story must be at least 50 characters', 'err'); return; }
+  if (editingPostId) {
+    const p = posts.find(x => x.id === editingPostId);
+    Object.assign(p, { title, tag, body, emoji: selectedEmoji });
+    toast('Story updated! ✓', 'ok');
+    openPost(editingPostId);
+  } else {
+    const p = {
+      id: nextPostId++, authorId: me.id, title,
+      excerpt: excerpt(body), body, tag, emoji: selectedEmoji,
+      date: new Date().toISOString().split('T')[0], likes: [], views: 0
+    };
+    posts.push(p);
+    toast('Story published! 🎉', 'ok');
+    openPost(p.id);
+  }
+}
+
+function confirmDeletePost(id) {
+  document.getElementById('cm-title').textContent = 'Delete story';
+  document.getElementById('cm-body').textContent = 'Are you sure you want to permanently delete this story? This cannot be undone.';
+  document.getElementById('cm-ok').onclick = () => { deletePost(id); closeModal(); };
+  document.getElementById('confirm-modal').classList.remove('hidden');
+}
+
+function deletePost(id) {
+  posts = posts.filter(p => p.id !== id);
+  comments = comments.filter(c => c.postId !== id);
+  toast('Story deleted');
+  goHome();
+}
+
+function closeModal() { document.getElementById('confirm-modal').classList.add('hidden'); }
+
+// ===================== PROFILE =====================
+function renderProfile() {
+  if (!me) return;
+  const myP = myPosts();
+  const totalLikes = myP.reduce((s,p) => s + p.likes.length, 0);
+  const totalViews = myP.reduce((s,p) => s + p.views, 0);
+  const myComments = comments.filter(c => c.authorId === me.id);
+  const col = avatarColor(me.name);
+  document.getElementById('profile-content').innerHTML = `
+    <div class="profile-banner">
+      <div class="profile-av" style="background:${col}">${me.name.charAt(0)}</div>
+      <div class="profile-info">
+        <h2>${me.name}</h2>
+        <p>${me.email} · Member since ${fmt(me.joined)}</p>
+        <div class="profile-stats">
+          <div class="pstat"><div class="pstat-num">${myP.length}</div><div class="pstat-lbl">Stories</div></div>
+          <div class="pstat"><div class="pstat-num">${totalLikes}</div><div class="pstat-lbl">Likes received</div></div>
+          <div class="pstat"><div class="pstat-num">${totalViews}</div><div class="pstat-lbl">Total views</div></div>
+          <div class="pstat"><div class="pstat-num">${myComments.length}</div><div class="pstat-lbl">Comments</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="profile-posts-title">Your stories</div>
+    ${myP.length ? `<div class="profile-grid">${myP.map(p => {
+      const liked = p.likes.includes(me?.id);
+      return `<div class="blog-card" onclick="openPost(${p.id})">
+        <div class="card-cover" style="background:${COVER_COLORS[p.tag]||COVER_COLORS.default};height:120px">${p.emoji}</div>
+        <div class="card-body">
+          <div class="card-tags"><span class="${tagClass(p.tag)}">${tagLabel(p.tag)}</span></div>
+          <div class="card-title" style="font-size:15px">${p.title}</div>
+          <div class="card-meta" style="margin-top:8px">
+            <span style="font-size:12px;color:var(--muted)">${fmt(p.date)}</span>
+            <div class="card-actions">
+              <span class="card-like">♥ ${p.likes.length}</span>
+              <span style="color:var(--muted);font-size:12px">👁 ${p.views}</span>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }).join('')}</div>`
+    : `<div class="empty-state"><div class="emo">✍️</div><h3>No stories yet</h3><p>Start writing your first story</p><button class="btn-write" style="margin-top:1rem" onclick="startWrite()">Write now</button></div>`}`;
+}
+
+// ===================== ADMIN =====================
+function renderAdmin() {
+  if (!me || me.role !== 'admin') { goHome(); return; }
+  const totalLikes = posts.reduce((s,p) => s+p.likes.length, 0);
+  const totalViews = posts.reduce((s,p) => s+p.views, 0);
+  document.getElementById('admin-stats').innerHTML = `
+    <div class="astat"><div class="astat-lbl">Total posts</div><div class="astat-val">${posts.length}</div></div>
+    <div class="astat"><div class="astat-lbl">Total comments</div><div class="astat-val">${comments.length}</div></div>
+    <div class="astat"><div class="astat-lbl">Registered users</div><div class="astat-val">${users.length}</div></div>
+    <div class="astat"><div class="astat-lbl">Total likes</div><div class="astat-val">${totalLikes}</div></div>
+    <div class="astat"><div class="astat-lbl">Total views</div><div class="astat-val">${totalViews}</div></div>`;
+
+  document.getElementById('admin-posts-table').innerHTML = `
+    <div class="admin-table-head"><h3>All Stories</h3></div>
+    <table>
+      <thead><tr><th>Title</th><th>Author</th><th>Category</th><th>Likes</th><th>Views</th><th>Date</th><th>Actions</th></tr></thead>
+      <tbody>${[...posts].reverse().map(p => {
+        const a = authorOf(p.authorId);
+        return `<tr>
+          <td class="td-bold">${p.emoji} ${p.title.slice(0,40)}${p.title.length>40?'…':''}</td>
+          <td>${a.name}</td>
+          <td><span class="${tagClass(p.tag)}">${tagLabel(p.tag)}</span></td>
+          <td>♥ ${p.likes.length}</td>
+          <td>👁 ${p.views}</td>
+          <td class="td-muted">${fmt(p.date)}</td>
+          <td>
+            <button class="tbl-view" onclick="openPost(${p.id})">View</button>
+            <button class="tbl-del" onclick="adminDeletePost(${p.id})">Delete</button>
+          </td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>`;
+
+  document.getElementById('admin-users-table').innerHTML = `
+    <div class="admin-table-head"><h3>Registered Users</h3></div>
+    <table>
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Posts</th><th>Comments</th></tr></thead>
+      <tbody>${users.map(u => {
+        const uPosts = posts.filter(p => p.authorId === u.id).length;
+        const uComments = comments.filter(c => c.authorId === u.id).length;
+        const col = avatarColor(u.name);
+        return `<tr>
+          <td><div style="display:flex;align-items:center;gap:8px"><div class="avatar" style="background:${col};width:28px;height:28px;font-size:11px">${u.name.charAt(0)}</div><span class="td-bold">${u.name}</span></div></td>
+          <td class="td-muted">${u.email}</td>
+          <td><span class="rbadge rbadge-${u.role}">${u.role}</span></td>
+          <td class="td-muted">${fmt(u.joined)}</td>
+          <td>${uPosts}</td>
+          <td>${uComments}</td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>`;
+
+  document.getElementById('admin-comments-table').innerHTML = `
+    <div class="admin-table-head"><h3>All Comments</h3></div>
+    <table>
+      <thead><tr><th>Comment</th><th>Author</th><th>Post</th><th>Date</th><th>Actions</th></tr></thead>
+      <tbody>${[...comments].reverse().map(c => {
+        const a = authorOf(c.authorId);
+        const p = postOf(c.postId);
+        return `<tr>
+          <td style="max-width:260px;font-size:13px">${c.text.slice(0,80)}${c.text.length>80?'…':''}</td>
+          <td>${a.name}</td>
+          <td class="td-muted" style="font-size:13px">${p?p.title.slice(0,30)+'…':'Deleted'}</td>
+          <td class="td-muted">${fmt(c.date)}</td>
+          <td><button class="tbl-del" onclick="adminDeleteComment(${c.id})">Delete</button></td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>`;
+}
+
+function adminDeletePost(id) {
+  posts = posts.filter(p => p.id !== id);
+  comments = comments.filter(c => c.postId !== id);
+  toast('Post deleted by admin');
+  renderAdmin();
+}
+
+function adminDeleteComment(id) {
+  comments = comments.filter(c => c.id !== id);
+  toast('Comment deleted by admin');
+  renderAdmin();
+}
+
+// Override showPage to run renderers
+const _origShow = showPage;
+showPage = function(name) {
+  _origShow(name);
+  if (name === 'profile') renderProfile();
+  if (name === 'admin') renderAdmin();
+};
+</script>
+</body>
+</html>
